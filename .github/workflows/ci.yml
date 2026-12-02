@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc-debug-asan
+            cxx: g++
+            build_type: Debug
+            sanitize: ON
+          - name: gcc-release
+            cxx: g++
+            build_type: Release
+            sanitize: OFF
+          - name: clang-release
+            cxx: clang++
+            build_type: Release
+            sanitize: OFF
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          ${{ matrix.cxx }} --version
+          cmake --version
+
+      - name: Configure
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DDUPE_FIND_SANITIZE=${{ matrix.sanitize }} -DDUPE_FIND_WERROR=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Smoke test
+        run: |
+          rm -rf smoke clean
+          mkdir -p smoke/a smoke/b clean
+          printf 'hello\n' > smoke/a/one.txt
+          printf 'hello\n' > smoke/b/two.txt
+          printf 'unrelated\n' > smoke/a/three.txt
+          printf 'a\n' > clean/a.txt
+
+          status=0
+          ./build/dupefind smoke > report.txt || status=$?
+          cat report.txt
+          test "$status" -eq 1
+          grep -q 'duplicate group' report.txt
+
+          status=0
+          ./build/dupefind --json smoke > report.json || status=$?
+          test "$status" -eq 1
+          grep -q '"groups"' report.json
+          grep -q '"wasted_bytes": 6' report.json
+
+          ./build/dupefind --version | grep -q 'dupefind 0.1.0'
+
+          status=0
+          ./build/dupefind --bogus > /dev/null 2>&1 || status=$?
+          test "$status" -eq 2
+
+          status=0
+          ./build/dupefind clean || status=$?
+          test "$status" -eq 0
