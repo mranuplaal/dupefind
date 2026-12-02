@@ -1,5 +1,7 @@
 # dupefind
 
+[![CI](https://github.com/mranuplaal/dupefind/actions/workflows/ci.yml/badge.svg)](https://github.com/mranuplaal/dupefind/actions/workflows/ci.yml)
+
 A small, dependency-free command-line tool that finds duplicate files by content.
 Built with C++20 and CMake, targeting Linux (it also builds on macOS and Windows
 because it uses only the standard library).
