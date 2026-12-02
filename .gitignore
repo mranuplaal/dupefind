@@ -1,0 +1,18 @@
+# Build output
+build/
+build-*/
+out/
+cmake-build-*/
+
+# Compilers / tools
+compile_commands.json
+.cache/
+.vscode/
+.idea/
+*.user
+*.swp
+
+# Test artifacts
+smoke/
+report.txt
+report.json
