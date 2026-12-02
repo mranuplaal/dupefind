@@ -5,6 +5,7 @@
 #include <string>
 #include <system_error>
 
+#include "dupefind/hash.hpp"
 #include "dupefind/scanner.hpp"
 #include "test_framework.hpp"
 
